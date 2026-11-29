@@ -1,6 +1,6 @@
 # Changelog
 
-## [1.2.2+1.21.1] - Unreleased
+## [1.2.2+1.21.1] - 2026-11-29
 - Fabric: the game no longer crashes at launch on a Fabric Loader older than 0.19.4.
 
 ## [1.2.1+1.21.1] - 2026-11-21

@@ -1,5 +1,8 @@
 # Changelog
 
+## [1.2.2+1.21.1] - Unreleased
+- Fabric: the game no longer crashes at launch on a Fabric Loader older than 0.19.4.
+
 ## [1.2.1+1.21.1] - 2026-11-21
 - Opening a chest of drawers or a kitchen drawer no longer hides the block standing on top of it.
 - Doors, lids and drawers knock shut as they meet the frame, not half a second later.

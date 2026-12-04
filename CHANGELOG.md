@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.3.0+26.2] - Unreleased
+- Kitchen cabinets and drawers, storage cabinets, chests of drawers and mail boxes that [Every Compat](https://www.curseforge.com/minecraft/mc-mods/every-compat) adds in other mods' woods open by hand too, in their own wood.
+- Needs [Diegesis](https://www.curseforge.com/minecraft/mc-mods/diegesis) 1.0.0-beta.22.
+
 ## [1.2.1+26.2] - 2026-11-28
 - First version for Minecraft 26.2, on NeoForge and Fabric, with all the furniture of 1.2.1.
 - Freezing a water bucket keeps the empty bucket in the freezer, as on the other versions.

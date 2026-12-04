@@ -63,6 +63,10 @@ public final class FurnitureTests {
                 helper.assertTrue(Diegesis.stationFor(block.defaultBlockState()).filter(furniture.type()::equals).isPresent(),
                         block + " opens the " + furniture.stationName());
                 helper.assertTrue(furniture.variantOf(block).filter(variant::equals).isPresent(), block + " is " + variant);
+                // Matched by class for other mods' woods: Refurbished's own stay with their models, and a kitchen storage
+                // cabinet (a storage cabinet by class) is never taken for a storage cabinet.
+                helper.assertTrue(!furniture.isOtherWood(block) && Furniture.of(block).filter(furniture::equals).isPresent(),
+                        block + " is Refurbished's own " + furniture.stationName());
             }
         }
         helper.succeed();

@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.3.0] - Unreleased
+- Kitchen cabinets and drawers, storage cabinets, chests of drawers and mail boxes that [Every Compat](https://www.curseforge.com/minecraft/mc-mods/every-compat) or [Furnitures O' Plenty](https://www.curseforge.com/minecraft/mc-mods/furnitures-o-plenty) add in other mods' woods open by hand too, in their own wood.
+- Needs [Diegesis](https://www.curseforge.com/minecraft/mc-mods/diegesis) 1.0.0-beta.22.
+
 ## [1.2.1] - 2026-11-21
 - Opening a chest of drawers or a kitchen drawer no longer hides the block standing on top of it.
 - Doors, lids and drawers knock shut as they meet the frame, not half a second later.

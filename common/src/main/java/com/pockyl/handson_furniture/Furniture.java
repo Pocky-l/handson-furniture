@@ -4,8 +4,12 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
 
+import com.mrcrayfish.furniture.refurbished.block.DrawerBlock;
+import com.mrcrayfish.furniture.refurbished.block.KitchenDrawerBlock;
+import com.mrcrayfish.furniture.refurbished.block.KitchenStorageCabinetBlock;
+import com.mrcrayfish.furniture.refurbished.block.MailboxBlock;
+import com.mrcrayfish.furniture.refurbished.block.StorageCabinetBlock;
 import com.mrcrayfish.furniture.refurbished.item.WrenchItem;
 
 import com.pockyl.diegesis.api.Diegesis;
@@ -130,10 +134,34 @@ public enum Furniture {
         return variants.contains(variant) ? Optional.of(variant) : Optional.empty();
     }
 
+    /**
+     * Whether a block is a wooden piece of this furniture in a wood the mod has no models of: one that Refurbished's compat addons
+     * add in other mods' woods (Every Compat, Furnitures O' Plenty), or a wood of a Refurbished newer than the list. They are
+     * Refurbished's own block classes (or subclasses of them) with Refurbished's block entities, so they work as Refurbished's
+     * do; the scene draws them with the oak models in the block's own sheet, which keeps Refurbished's layout.
+     */
+    public boolean isOtherWood(Block block) {
+        boolean piece = switch (this) {
+            case KITCHEN_CABINET -> block instanceof KitchenStorageCabinetBlock;
+            case KITCHEN_DRAWER -> block instanceof KitchenDrawerBlock;
+            // The kitchen's storage cabinet is a storage cabinet too.
+            case STORAGE_CABINET -> block instanceof StorageCabinetBlock && !(block instanceof KitchenStorageCabinetBlock);
+            case DRAWER -> block instanceof DrawerBlock;
+            case MAIL_BOX -> block instanceof MailboxBlock;
+            default -> false;
+        };
+        return piece && variantOf(block).isEmpty();
+    }
+
+    /** Whether a block is this furniture: Refurbished's own in a known variant, or a piece in another wood ({@link #isOtherWood}). */
+    public boolean matches(Block block) {
+        return variantOf(block).isPresent() || isOtherWood(block);
+    }
+
     /** The furniture a block belongs to, if any. */
     public static Optional<Furniture> of(Block block) {
         for (Furniture furniture : values()) {
-            if (furniture.variantOf(block).isPresent()) {
+            if (furniture.matches(block)) {
                 return Optional.of(furniture);
             }
         }
@@ -150,11 +178,8 @@ public enum Furniture {
                 // Refurbished's wrench links the furniture to power: with it in hand the block is used as before.
                 .openWhen((player, pos, state) -> StationType.OpenCondition.DEFAULT.test(player, pos, state) && !holdsWrench(player))
                 .logic(StorageLogic::new);
-        for (String variant : variants) {
-            Identifier id = blockId(variant);
-            // Looked up once every block is registered; a block this Refurbished does not have is left as air, which is never used.
-            builder.block(() -> BuiltInRegistries.BLOCK.getOptional(id).orElse(Blocks.AIR));
-        }
+        // Looked up once every block is registered: Refurbished's own and the pieces other mods add in their woods.
+        builder.blocks(() -> BuiltInRegistries.BLOCK.stream().filter(this::matches).toList());
         type = builder.register();
     }
 

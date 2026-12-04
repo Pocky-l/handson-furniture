@@ -25,7 +25,8 @@ abstract class ProcessingContainerBlockEntityMixin {
         ProcessingSlots.arrangeAndSync(entity);
     }
 
-    @Inject(method = "onCompleteProcess", at = @At("TAIL"), remap = false)
+    // RETURN, not TAIL: once it processed an input, Refurbished leaves by an early return that TAIL does not see.
+    @Inject(method = "onCompleteProcess", at = @At("RETURN"), remap = false)
     private void handson$processed(CallbackInfo info) {
         ProcessingContainerBlockEntity entity = (ProcessingContainerBlockEntity) (Object) this;
         if (Furniture.of(entity.getBlockState().getBlock()).flatMap(ProcessingSlots::of).isPresent()) {

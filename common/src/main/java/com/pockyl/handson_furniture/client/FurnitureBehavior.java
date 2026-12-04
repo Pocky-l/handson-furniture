@@ -1,9 +1,14 @@
 package com.pockyl.handson_furniture.client;
 
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
+import net.minecraft.client.resources.model.geometry.BakedQuad;
+import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Property;
@@ -27,6 +32,8 @@ import com.pockyl.handson_furniture.mixin.GeneratorAccess;
 import com.pockyl.handson_furniture.station.ProcessingSlots;
 import com.pockyl.handson_furniture.station.StorageLogic;
 
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -137,6 +144,12 @@ final class FurnitureBehavior implements StationBehavior {
     record Turntable(String node, int surface, Vector3f center, float degreesPerSecond) {
     }
 
+    /** The models a piece in another wood is drawn with, in that wood's sheet: oak's, whose layout every addon keeps. */
+    private static final String OTHER_WOOD_MODELS = "oak";
+    private static final Identifier MISSING = Identifier.withDefaultNamespace("missingno");
+    /** Every side of a model's faces, and its unsided ones. */
+    private static final Direction[] SIDES = {Direction.DOWN, Direction.UP, Direction.NORTH, Direction.SOUTH, Direction.WEST,
+            Direction.EAST, null};
     /** The freezer's switch plate: it stays still while the key on it rocks. */
     private static final String POWER_PLATE = "power_plate";
     /** The microwave's green lamp: it glows while the microwave is switched on. */
@@ -260,6 +273,11 @@ final class FurnitureBehavior implements StationBehavior {
     /** The control whose door or drawer the camera goes with: the one opened last. */
     private String followed;
     private String variant;
+    /**
+     * For a piece in a wood the mod has no models of ({@link Furniture#isOtherWood}): the sheet its own block is drawn from,
+     * which the oak models are drawn in instead of oak's. Null for Refurbished's own variants.
+     */
+    private Identifier sheet;
     private BlockState shownFor;
 
     FurnitureBehavior(Furniture furniture, List<Part> parts, Motion motion, Turntable turntable) {
@@ -593,7 +611,8 @@ final class FurnitureBehavior implements StationBehavior {
         BlockState state = view.level().getBlockState(view.pos());
         shownFor = state;
         Optional<String> found = furniture.variantOf(state.getBlock());
-        variant = found.orElse(null);
+        sheet = found.isEmpty() && furniture.isOtherWood(state.getBlock()) ? sheetOf(state) : null;
+        variant = sheet != null ? OTHER_WOOD_MODELS : found.orElse(null);
         if (variant == null) {
             return;
         }
@@ -667,7 +686,27 @@ final class FurnitureBehavior implements StationBehavior {
     private Visual model(String name, NodeView node) {
         Identifier id = HandsOnFurniture.id("diegesis/" + furniture.stationName() + "/" + name);
         Vector3fc anchor = node.definition().visual().map(Visual::anchor).orElse(Visual.DEFAULT_ANCHOR);
-        return new Visual(Optional.of(id), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), anchor,
+        Visual visual = new Visual(Optional.of(id), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), anchor,
                 Visual.WHITE, false, false, false, 0.0F, true);
+        return sheet != null ? visual.withTexture(sheet) : visual;
+    }
+
+    /**
+     * The sheet a block's own model is drawn from: the sprite most of its faces take. Another mod's piece keeps Refurbished's
+     * model with its own sheet in the place of oak's (Every Compat, Furnitures O' Plenty). Null when the block has no model.
+     */
+    private static Identifier sheetOf(BlockState state) {
+        List<BlockStateModelPart> parts = new ArrayList<>();
+        Minecraft.getInstance().getModelManager().getBlockStateModelSet().get(state).collectParts(RandomSource.create(42L), parts);
+        Map<Identifier, Integer> faces = new HashMap<>();
+        for (BlockStateModelPart part : parts) {
+            for (Direction side : SIDES) {
+                for (BakedQuad quad : part.getQuads(side)) {
+                    faces.merge(quad.materialInfo().sprite().contents().name(), 1, Integer::sum);
+                }
+            }
+        }
+        return faces.entrySet().stream().max(Map.Entry.comparingByValue()).map(Map.Entry::getKey)
+                .filter(name -> !MISSING.equals(name)).orElse(null);
     }
 }

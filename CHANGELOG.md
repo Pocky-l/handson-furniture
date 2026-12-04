@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.3.0+1.21.1] - Unreleased
+- Kitchen cabinets and drawers, storage cabinets, chests of drawers and mail boxes that [Every Compat](https://www.curseforge.com/minecraft/mc-mods/every-compat) adds in other mods' woods open by hand too, in their own wood.
+- Needs [Diegesis](https://www.curseforge.com/minecraft/mc-mods/diegesis) 1.0.0-beta.22.
+
 ## [1.2.2+1.21.1] - 2026-11-29
 - Fabric: the game no longer crashes at launch on a Fabric Loader older than 0.19.4.
 

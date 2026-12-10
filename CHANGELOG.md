@@ -1,6 +1,6 @@
 # Changelog
 
-## [1.3.1] - Unreleased
+## [1.3.1] - 2026-12-10
 - The players around see you at the furniture: your hand opens doors, drawers and lids, and your model bends down to the low shelves.
 - Needs [Diegesis](https://www.curseforge.com/minecraft/mc-mods/diegesis) 1.0.0-beta.23.
 

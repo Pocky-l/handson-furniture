@@ -66,6 +66,7 @@ public final class FurnitureTests {
     /** Every test, for the loaders to register. */
     public static final List<Test> TESTS = List.of(
             new Test("every_variant_is_a_station", 100, FurnitureTests::everyVariantIsAStation),
+            new Test("every_scene_is_read", 100, FurnitureTests::everySceneIsRead),
             new Test("slots_are_the_furnitures_own", 100, FurnitureTests::slotsAreTheFurnituresOwn),
             new Test("room_past_the_menu_is_kept_and_dropped", 100, FurnitureTests::roomPastTheMenuIsKeptAndDropped),
             new Test("what_falls_out_goes_to_the_inventory_else_the_floor", 100, FurnitureTests::whatFallsOutGoesToTheInventoryElseTheFloor),
@@ -95,7 +96,47 @@ public final class FurnitureTests {
             new Test("a_mail_boxs_front_checks_the_mail", 100, FurnitureTests::aMailBoxsFrontChecksTheMail),
             new Test("menus_and_comparators_count_refurbisheds_slots", 100, FurnitureTests::menusAndComparatorsCountRefurbishedsSlots));
 
+    /** Every scene of the mod. */
+    private static final List<String> SCENES = List.of("cooler", "drawer", "freezer", "fridge", "generator", "kitchen_cabinet", "kitchen_drawer",
+            "mail_box", "microwave", "storage_cabinet", "stove");
+
     private FurnitureTests() {
+    }
+
+    /**
+     * The library reads every scene, with what it says of the player's model (a grip names a node the scene has, a pose and a
+     * gesture are known ones): a scene it refuses opens no station, and only a client would say so. Read as the library reads
+     * it there: templates and repeats first, then its codec.
+     */
+    public static void everySceneIsRead(GameTestHelper helper) {
+        for (String name : SCENES) {
+            String path = "/assets/handson_furniture/diegesis/scenes/" + name + ".json";
+            try (java.io.InputStream in = FurnitureTests.class.getResourceAsStream(path)) {
+                helper.assertTrue(in != null, "scene " + path + " is there");
+                com.google.gson.JsonElement root = com.google.gson.JsonParser.parseReader(
+                        new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8));
+                com.mojang.serialization.DataResult<com.pockyl.diegesis.api.scene.SceneDefinition> read =
+                        com.pockyl.diegesis.impl.scene.NodeTemplates.expand(root, FurnitureTests::template).flatMap(expanded ->
+                                com.pockyl.diegesis.api.scene.SceneDefinition.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, expanded));
+                // The error alone: a scene that is half read comes with all of itself after it.
+                String error = read.error().map(partial -> partial.message()).orElse("");
+                helper.assertTrue(read.error().isEmpty(), "the scene " + name + " is read: " + error.substring(0, Math.min(400, error.length())));
+            } catch (java.io.IOException exception) {
+                helper.fail("scene " + path + " could not be read: " + exception);
+            }
+        }
+        helper.succeed();
+    }
+
+    /** A node template of this mod or of the library, off the classpath; null for none. */
+    private static com.google.gson.JsonObject template(Identifier id) {
+        String path = "/assets/" + id.getNamespace() + "/" + com.pockyl.diegesis.impl.scene.NodeTemplates.DIR + "/" + id.getPath() + ".json";
+        try (java.io.InputStream in = FurnitureTests.class.getResourceAsStream(path)) {
+            return in == null ? null : com.google.gson.JsonParser.parseReader(
+                    new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+        } catch (java.io.IOException exception) {
+            return null;
+        }
     }
 
     public static void everyVariantIsAStation(GameTestHelper helper) {

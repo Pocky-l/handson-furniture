@@ -59,6 +59,11 @@
       }
     ]
   },
+  "player": {
+    "$comment": "The door drops level, 7 pixels out at the height of the model's belt: the model stands back from it. A click on the door puts the hand on its upper edge to let it down or lift it (FurnitureBehavior).",
+    "walk": {"stand": [7, 0, -9]},
+    "grips": {"door": [0, 7, 0.5]}
+  },
   "nodes": [
     {
       "id": "body",

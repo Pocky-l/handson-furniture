@@ -71,6 +71,12 @@
       }
     ]
   },
+  "player": {
+    "$comment": "A drawer comes 11 pixels out: the model stands that far back, so the drawer stops before it, and bows over it. A click on a drawer puts the hand on the top of its front, and the hand goes out and in with it (FurnitureBehavior).",
+    "walk": {"stand": [8, 0, -14]},
+    "reach": {"lean": 38},
+    "grips": {"tray": [0, 12, 7.5], "tray_lower": [0, 6, 7.5]}
+  },
   "nodes": [
     {
       "id": "body",

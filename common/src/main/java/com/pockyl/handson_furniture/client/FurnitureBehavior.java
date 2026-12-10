@@ -156,6 +156,10 @@ final class FurnitureBehavior implements StationBehavior {
     private static final String LAMP = "lamp";
     /** The oven's heating element: dark iron while the stove is off, glowing while it is lit. */
     private static final String ELEMENT = "element";
+    /** Seconds the model's hand stays on a drawer's front after the drawer has come to rest: a hand is slower than the drawer. */
+    private static final float HAND_STAYS = 0.35F;
+    /** Seconds the model's hand goes with a door or a lid it has set swinging before it lets go. */
+    private static final float HAND_PULLS = 0.3F;
     /** The element unlit: its red darkened to the iron of a cold coil. */
     private static final int COLD = 0xFF4A4448;
     /** The generator's bed of embers under its grate: glowing while it runs, dark otherwise. */
@@ -270,6 +274,8 @@ final class FurnitureBehavior implements StationBehavior {
     private boolean powerWasOn;
     /** Per control, how its door or drawer moves (a cabinet's two hinged doors are one: only one of them shows). */
     private final Map<String, Swing> swings = new LinkedHashMap<>();
+    /** The door, drawer or lid in the hand of the player's model as a click sets it going. */
+    private final ModelHand hand = new ModelHand();
     /** The control whose door or drawer the camera goes with: the one opened last. */
     private String followed;
     private String variant;
@@ -326,6 +332,10 @@ final class FurnitureBehavior implements StationBehavior {
                 CompoundTag data = new CompoundTag();
                 data.putString(StorageLogic.CONTROL, part.control());
                 view.sendAction(StorageLogic.DOOR, data);
+                // A drawer comes to the hand and goes back from it: the hand stays on its front all the way. A door or a lid
+                // swings off out of reach: the hand sets it going and lets go.
+                hand.take(view, part.node(), part.way() == Way.SLIDE
+                        ? Math.max(motion.openSeconds(), motion.closeSeconds()) + HAND_STAYS : HAND_PULLS);
                 return;
             }
         }
@@ -381,6 +391,7 @@ final class FurnitureBehavior implements StationBehavior {
 
     @Override
     public void frame(StationView view, float dt) {
+        hand.frame(view, dt);
         BlockState state = view.level().getBlockState(view.pos());
         if (state != shownFor) {
             dress(view);

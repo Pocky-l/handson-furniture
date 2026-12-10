@@ -20,6 +20,11 @@ public final class ModGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void everySceneIsRead(GameTestHelper helper) {
+        FurnitureTests.everySceneIsRead(helper);
+    }
+
+    @GameTest(template = "empty")
     public static void slotsAreTheFurnituresOwn(GameTestHelper helper) {
         FurnitureTests.slotsAreTheFurnituresOwn(helper);
     }

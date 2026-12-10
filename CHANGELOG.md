@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.3.1+1.21.1] - Unreleased
+- The players around see you at the furniture: your hand opens doors, drawers and lids, and your model bends down to the low shelves.
+- Needs [Diegesis](https://www.curseforge.com/minecraft/mc-mods/diegesis) 1.0.0-beta.23.
+
 ## [1.3.0+1.21.1] - 2026-12-05
 - Kitchen cabinets and drawers, storage cabinets, chests of drawers and mail boxes that [Every Compat](https://www.curseforge.com/minecraft/mc-mods/every-compat) adds in other mods' woods open by hand too, in their own wood.
 - Needs [Diegesis](https://www.curseforge.com/minecraft/mc-mods/diegesis) 1.0.0-beta.22.

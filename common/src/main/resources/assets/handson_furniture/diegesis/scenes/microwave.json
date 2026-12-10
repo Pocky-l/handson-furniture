@@ -57,6 +57,12 @@
       }
     ]
   },
+  "player": {
+    "$comment": "The door swings out on the viewer's left: the model stands before the control panel on the right, clear of its swing, and reaches into the cavity from there. A click on the door puts the hand on its free edge to set it going (FurnitureBehavior). On a counter it is at the height of the chest: the feet stay on the ground, no stool before a microwave.",
+    "walk": {"stand": [1, 0, -4]},
+    "reach": {"rise": 0},
+    "grips": {"door": [9.2, 4.5, 1]}
+  },
   "nodes": [
     {
       "id": "body",

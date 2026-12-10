@@ -131,6 +131,12 @@
       }
     ]
   },
+  "player": {
+    "$comment": "The door swings a quarter round across the whole front: the model stands before the fridge on the side the door opens from, clear of its swing, and reaches in from there. A click on the door puts the hand on its free edge to set it going (FurnitureBehavior). The fridge stands on its freezer, at the height of the chest: the feet stay on the ground, no stool before a fridge.",
+    "walk": {"stand": [17, 0, -9]},
+    "reach": {"rise": 0},
+    "grips": {"door": [-14.5, 8, 4]}
+  },
   "nodes": [
     {
       "id": "body",

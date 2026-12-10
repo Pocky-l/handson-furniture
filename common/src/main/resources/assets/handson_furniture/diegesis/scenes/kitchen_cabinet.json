@@ -75,6 +75,12 @@
       }
     ]
   },
+  "player": {
+    "$comment": "The door is hinged on either side, as the block has it, and swings a quarter round across the whole front: the model stands a block before the cabinet, where neither door reaches, and bows in from there. A click on the door puts the hand on its free edge to set it going (FurnitureBehavior). Hung a block up it is at the height of the chest: the feet stay on the ground, no stool before a cabinet.",
+    "walk": {"stand": [8, 0, -14]},
+    "reach": {"lean": 38, "rise": 0},
+    "grips": {"door_left": [14.5, 8, 2], "door_right": [-14.5, 8, 2]}
+  },
   "nodes": [
     {
       "id": "body",

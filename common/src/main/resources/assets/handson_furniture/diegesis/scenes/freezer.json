@@ -131,6 +131,12 @@
       }
     ]
   },
+  "player": {
+    "$comment": "As at the fridge over it: the model stands before the freezer on the side the door opens from, clear of its swing; a click on the door puts the hand on its free edge to set it going (FurnitureBehavior). The freezer stands on the floor: the model bows deeper to its shelves than elsewhere.",
+    "walk": {"stand": [17, 0, -9]},
+    "reach": {"lean": 38},
+    "grips": {"door": [-14.5, 8, 4]}
+  },
   "nodes": [
     {
       "id": "body",

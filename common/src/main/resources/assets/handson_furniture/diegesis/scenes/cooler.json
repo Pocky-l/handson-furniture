@@ -55,6 +55,11 @@
       }
     ]
   },
+  "player": {
+    "$comment": "A low box on the floor: the model bows deeper over it than elsewhere. A click on the lid puts the hand on its front edge to lift it or let it down (FurnitureBehavior).",
+    "reach": {"lean": 38},
+    "grips": {"lid": [0, 0.5, 9.5]}
+  },
   "nodes": [
     {
       "id": "body",

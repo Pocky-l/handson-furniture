@@ -39,6 +39,11 @@
       }
     ]
   },
+  "player": {
+    "$comment": "The service panel is on the side and swings out along it: the model's place at the front corner on that side is clear of it. A click on the panel puts the hand on its free edge to set it going (FurnitureBehavior); the firebox is low, so the model bows deeper than elsewhere.",
+    "reach": {"lean": 38},
+    "grips": {"panel": [-1, 9.5, 11]}
+  },
   "nodes": [
     {
       "id": "body",

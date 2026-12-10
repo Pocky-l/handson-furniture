@@ -14,6 +14,11 @@ public final class FabricFurnitureTests implements FabricGameTest {
     }
 
     @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void everySceneIsRead(GameTestHelper helper) {
+        FurnitureTests.everySceneIsRead(helper);
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
     public void slotsAreTheFurnituresOwn(GameTestHelper helper) {
         FurnitureTests.slotsAreTheFurnituresOwn(helper);
     }

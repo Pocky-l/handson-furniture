@@ -75,6 +75,12 @@
       }
     ]
   },
+  "player": {
+    "$comment": "The oven door drops level across the whole front, 12 pixels out: the model stands at the stove's front corner beside it and bows to the oven from there. A click on the door puts the hand on its upper edge to let it down or lift it (FurnitureBehavior). The feet stay on the ground: from the corner the arm goes along the front, and no stool stands before a stove.",
+    "walk": {"stand": [-5, 0, -2.5]},
+    "reach": {"lean": 38, "rise": 0},
+    "grips": {"door": [0, 11.5, 2]}
+  },
   "nodes": [
     {
       "id": "body",

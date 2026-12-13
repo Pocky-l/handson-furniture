@@ -99,6 +99,7 @@
     },
     {
       "id": "tray",
+      "joint": {"control": "open", "type": "slide", "axis": [0, 0, 1], "range": [0, 11], "latch": 0.03},
       "pos": [
         8,
         0,
@@ -147,6 +148,7 @@
     },
     {
       "id": "tray_lower",
+      "joint": {"control": "open_lower", "type": "slide", "axis": [0, 0, 1], "range": [0, 11], "latch": 0.03},
       "pos": [
         8,
         0,

@@ -94,7 +94,9 @@ public final class FurnitureTests {
             new Test("a_generator_burns_fuel_lying_anywhere", 100, FurnitureTests::aGeneratorBurnsFuelLyingAnywhere),
             new Test("a_generator_moves_the_empty_bucket_aside", 100, FurnitureTests::aGeneratorMovesTheEmptyBucketAside),
             new Test("a_mail_boxs_front_checks_the_mail", 100, FurnitureTests::aMailBoxsFrontChecksTheMail),
-            new Test("menus_and_comparators_count_refurbisheds_slots", 100, FurnitureTests::menusAndComparatorsCountRefurbishedsSlots));
+            new Test("menus_and_comparators_count_refurbisheds_slots", 100, FurnitureTests::menusAndComparatorsCountRefurbishedsSlots),
+            new Test("a_hand_leaves_a_drawer_part_way_out", 100, FurnitureTests::aHandLeavesADrawerPartWayOut),
+            new Test("a_door_ajar_is_open", 100, FurnitureTests::aDoorAjarIsOpen));
 
     /** Every scene of the mod. */
     private static final List<String> SCENES = List.of("cooler", "drawer", "freezer", "fridge", "generator", "kitchen_cabinet", "kitchen_drawer",
@@ -244,6 +246,53 @@ public final class FurnitureTests {
             helper.assertTrue(!isOpenBlock(station), "then the fridge itself is shut");
             helper.succeed();
         });
+    }
+
+    /**
+     * A tracked hand (VR) leaves a drawer part way out: it stays there, within its limits, for everyone (the clients' copy) and
+     * once the block is saved and loaded again; the furniture shows open while it is off the frame and shuts as soon as the hand
+     * pushes it back onto the frame. A click on a drawer left so takes it the nearer way, all of it.
+     */
+    public static void aHandLeavesADrawerPartWayOut(GameTestHelper helper) {
+        TestStation station = place(helper, Furniture.KITCHEN_DRAWER);
+        StorageLogic logic = new StorageLogic(station);
+        Player player = helper.makeMockPlayer(GameType.CREATIVE);
+        helper.assertTrue(ActionHandler.apply(station, logic, player, new StationAction.SetControl(Furniture.OPEN, 0.45F)),
+                "the hand's place is taken");
+        helper.assertTrue(station.state().getControl(Furniture.OPEN) == 0.45F, "half out, as the hand left it: "
+                + station.state().getControl(Furniture.OPEN));
+        helper.assertTrue(isOpenBlock(station), "the drawer shows open");
+        BlockEntity drawer = station.blockEntity();
+        BlockEntity loaded = BlockEntity.loadStatic(drawer.getBlockPos(), drawer.getBlockState(),
+                drawer.saveWithFullMetadata(registries(helper)), registries(helper));
+        helper.assertTrue(((StationHost) loaded).stationState().getControl(Furniture.OPEN) == 0.45F, "kept half out with the block");
+        BlockEntity seen = drawer.getType().create(drawer.getBlockPos(), drawer.getBlockState());
+        seen.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, registries(helper), drawer.getUpdateTag(registries(helper))));
+        helper.assertTrue(((StationHost) seen).stationState().getControl(Furniture.OPEN) == 0.45F, "and seen half out by others");
+        ActionHandler.apply(station, logic, player, new StationAction.SetControl(Furniture.OPEN, 1.7F));
+        helper.assertTrue(station.state().getControl(Furniture.OPEN) == 1.0F, "pulled past its end, it stops at its end");
+        ActionHandler.apply(station, logic, player, new StationAction.SetControl(Furniture.OPEN, -0.3F));
+        helper.assertTrue(station.state().getControl(Furniture.OPEN) == 0.0F, "pushed past the frame, it stops at the frame");
+        helper.assertTrue(!isOpenBlock(station), "and the drawer is shut at once: the hand took it all the way");
+        ActionHandler.apply(station, logic, player, new StationAction.SetControl(Furniture.OPEN, 0.3F));
+        logic.onCustomAction(station, player, StorageLogic.DOOR, new CompoundTag());
+        helper.assertTrue(station.state().getControl(Furniture.OPEN) == 1.0F, "a click on a drawer a third out pulls it all the way");
+        ActionHandler.apply(station, logic, player, new StationAction.SetControl(Furniture.OPEN, 0.6F));
+        logic.onCustomAction(station, player, StorageLogic.DOOR, new CompoundTag());
+        helper.assertTrue(station.state().getControl(Furniture.OPEN) == 0.0F, "and one more than half out shuts it");
+        helper.succeed();
+    }
+
+    /** A microwave's door left ajar by a hand is open: Refurbished's microwave does not heat behind it. */
+    public static void aDoorAjarIsOpen(GameTestHelper helper) {
+        TestStation station = place(helper, Furniture.MICROWAVE);
+        StorageLogic logic = new StorageLogic(station);
+        Player player = helper.makeMockPlayer(GameType.CREATIVE);
+        ActionHandler.apply(station, logic, player, new StationAction.SetControl(Furniture.OPEN, 0.1F));
+        helper.assertTrue(StorageLogic.isDoorOpen(station.blockEntity()), "a door a crack open is open");
+        ActionHandler.apply(station, logic, player, new StationAction.SetControl(Furniture.OPEN, 0.0F));
+        helper.assertTrue(!StorageLogic.isDoorOpen(station.blockEntity()), "on the frame it is shut");
+        helper.succeed();
     }
 
     /**

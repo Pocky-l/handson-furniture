@@ -85,6 +85,7 @@
     },
     {
       "id": "door",
+      "joint": {"control": "open", "type": "hinge", "range": [0, -95], "latch": 0.03},
       "pos": [
         15,
         0,

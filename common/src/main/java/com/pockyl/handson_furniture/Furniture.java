@@ -186,7 +186,9 @@ public enum Furniture {
     private StationSchema schema() {
         StationSchema.Builder schema = StationSchema.builder().slots(ITEMS, slots, SlotRules.DEFAULT.placed().kept());
         for (String control : controls) {
-            schema.control(control, ControlSpec.toggle(false));
+            // Where the door or drawer stands, 0 shut to 1 open: a click takes it all the way, a tracked hand (VR) leaves it
+            // anywhere between.
+            schema.control(control, ControlSpec.range(0.0F, 1.0F, 0.0F));
         }
         if (hasPower()) {
             // Refurbished makes them switched off: the power button of their menu switches them on. Off and on, whether the

@@ -63,6 +63,7 @@
     },
     {
       "id": "panel",
+      "joint": {"control": "open", "type": "hinge", "range": [0, -100], "latch": 0.03},
       "pos": [16, 0, 14],
       "rotation": [0, 180, 0],
       "pickable": true,

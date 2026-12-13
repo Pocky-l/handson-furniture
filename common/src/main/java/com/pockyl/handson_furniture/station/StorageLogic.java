@@ -28,8 +28,10 @@ import com.pockyl.handson_furniture.Furniture;
 import com.pockyl.handson_furniture.mixin.GeneratorAccess;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * The rules of a piece of storage furniture. Its items stay in the furniture's own container, so hoppers, breaking it and the
@@ -61,6 +63,9 @@ public final class StorageLogic implements StationLogic {
     /** The line for a generator switched on with nothing on its grate that burns: it gives no power (its menu shows an empty bar). */
     public static final String NO_FUEL = "message.handson_furniture.no_fuel";
 
+    /** Of the way open, how far a door or drawer moved by a hand is off the frame before it counts as opened. */
+    private static final float AJAR = 0.02F;
+
     /** The name of Refurbished's block property that says its door is open (or its drawer out, its lid up). */
     private static final String OPEN_PROPERTY = "open";
 
@@ -69,6 +74,12 @@ public final class StorageLogic implements StationLogic {
     private long shutAt = -1L;
     /** Per door or drawer on its way shut, the game time its close sound is due at. */
     private final Map<String, Long> closeSoundAt = new HashMap<>();
+    /**
+     * The doors and drawers counted open: each one's open sound was played, and the furniture's own look is open while one is.
+     * A tracked hand (VR) leaves one anywhere between shut and open: it counts open once it is off the frame by {@link #AJAR},
+     * and shut again only once it is back on the frame, so a hand that wavers at the frame does not knock it again and again.
+     */
+    private final Set<String> opened = new HashSet<>();
 
     public StorageLogic(StationContext station) {
         if (station.blockEntity() instanceof Container container) {
@@ -83,6 +94,11 @@ public final class StorageLogic implements StationLogic {
             }
         } else {
             size = 0;
+        }
+        for (String control : station.state().schema().controls().keySet()) {
+            if (!Furniture.POWER.equals(control) && station.state().getControl(control) > 0.0F) {
+                opened.add(control);
+            }
         }
         showPower(station);
     }
@@ -112,6 +128,10 @@ public final class StorageLogic implements StationLogic {
      */
     @Override
     public void onControlChanged(StationContext station, Player player, String control, float value) {
+        if (!Furniture.POWER.equals(control)) {
+            moved(station, player, control, value);
+            return;
+        }
         if (Furniture.POWER.equals(control) && station.blockEntity() instanceof ElectricityGeneratorBlockEntity generator) {
             // Switched on with too much linked to it, Refurbished leaves it off: the switch follows on the next tick.
             if (isSwitchedOn(generator) != value > 0.5F) {
@@ -146,10 +166,13 @@ public final class StorageLogic implements StationLogic {
         return furniture instanceof IModuleNode node && !node.isNodePowered();
     }
 
-    /** Whether the furniture's door is open by hand at its station, as everyone sees it (its menu opens none). */
+    /**
+     * Whether the furniture's door is open by hand at its station, as everyone sees it (its menu opens none); a door left ajar
+     * by a tracked hand is open too.
+     */
     public static boolean isDoorOpen(BlockEntity furniture) {
         return furniture instanceof StationHost host && host.stationState().schema().controls().containsKey(Furniture.OPEN)
-                && host.stationState().getControl(Furniture.OPEN) > 0.5F;
+                && host.stationState().getControl(Furniture.OPEN) > 0.0F;
     }
 
     /**
@@ -209,9 +232,15 @@ public final class StorageLogic implements StationLogic {
      * down is its mail checked.
      */
     private void toggleDoor(StationContext station, Player player, String control) {
-        boolean wasOpen = anyOpen(station);
+        boolean wasOpen = !opened.isEmpty();
+        // Left part way open by a hand, a click takes it the nearer way: under half open it opens, from half it shuts.
         boolean open = station.state().getControl(control) < 0.5F;
         station.state().setControl(control, open ? 1.0F : 0.0F);
+        if (open) {
+            opened.add(control);
+        } else {
+            opened.remove(control);
+        }
         if (open && station.blockEntity() instanceof MailboxBlockEntity mailbox) {
             MailDoor.opened(mailbox, station.level(), station.pos(), player);
         }
@@ -225,7 +254,7 @@ public final class StorageLogic implements StationLogic {
         } else if (furniture != null) {
             closeSoundAt.put(control, station.level().getGameTime() + furniture.closeSoundTicks());
         }
-        boolean isOpen = anyOpen(station);
+        boolean isOpen = !opened.isEmpty();
         if (wasOpen == isOpen) {
             return;
         }
@@ -235,6 +264,44 @@ public final class StorageLogic implements StationLogic {
             shutAt = -1L;
         } else {
             showOpen(station, furniture, true);
+        }
+    }
+
+    /**
+     * A door or drawer moved by a tracked hand (VR) to {@code value}, 0 shut to 1 open, and left wherever the hand leaves it:
+     * off the frame it sounds open (a mail box's front is its mail checked), back on the frame it knocks shut there and then,
+     * and the furniture's own look follows as for a click. The hand moved it all the way: nothing is still on its way.
+     */
+    private void moved(StationContext station, Player player, String control, float value) {
+        boolean wasOpen = !opened.isEmpty();
+        Furniture furniture = furniture(station);
+        if (value > AJAR && opened.add(control)) {
+            closeSoundAt.remove(control);
+            if (furniture != null) {
+                DoorSounds.play(furniture, station.level(), station.pos(), true);
+            }
+            if (station.blockEntity() instanceof MailboxBlockEntity mailbox) {
+                MailDoor.opened(mailbox, station.level(), station.pos(), player);
+            }
+        } else if (value <= 0.0F && opened.remove(control)) {
+            closeSoundAt.remove(control);
+            if (furniture != null) {
+                DoorSounds.play(furniture, station.level(), station.pos(), false);
+            }
+        }
+        boolean isOpen = !opened.isEmpty();
+        if (wasOpen == isOpen) {
+            return;
+        }
+        if (isOpen) {
+            if (shutAt >= 0L) {
+                shutAt = -1L;
+            } else {
+                showOpen(station, furniture, true);
+            }
+        } else {
+            // Already on the frame: the furniture shuts with it.
+            shut(station);
         }
     }
 
@@ -260,7 +327,7 @@ public final class StorageLogic implements StationLogic {
     /** The furniture's own shut, its shut model, unless a door was opened again meanwhile. */
     private void shut(StationContext station) {
         shutAt = -1L;
-        if (!anyOpen(station)) {
+        if (opened.isEmpty()) {
             showOpen(station, furniture(station), false);
         }
     }
@@ -293,15 +360,6 @@ public final class StorageLogic implements StationLogic {
 
     private static Furniture furniture(StationContext station) {
         return Furniture.of(station.level().getBlockState(station.pos()).getBlock()).orElse(null);
-    }
-
-    private static boolean anyOpen(StationContext station) {
-        for (String control : station.state().schema().controls().keySet()) {
-            if (!Furniture.POWER.equals(control) && station.state().getControl(control) > 0.5F) {
-                return true;
-            }
-        }
-        return false;
     }
 
     /** Puts {@code stack} into the furniture: onto stacks of the same item first, then into empty slots. Returns what did not fit. */

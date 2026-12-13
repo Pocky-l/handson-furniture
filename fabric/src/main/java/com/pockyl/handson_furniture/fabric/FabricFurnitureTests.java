@@ -44,6 +44,16 @@ public final class FabricFurnitureTests implements FabricGameTest {
     }
 
     @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void aHandLeavesADrawerPartWayOut(GameTestHelper helper) {
+        FurnitureTests.aHandLeavesADrawerPartWayOut(helper);
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void aDoorAjarIsOpen(GameTestHelper helper) {
+        FurnitureTests.aDoorAjarIsOpen(helper);
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
     public void everyDoorHasItsSounds(GameTestHelper helper) {
         FurnitureTests.everyDoorHasItsSounds(helper);
     }

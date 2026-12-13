@@ -82,6 +82,7 @@
     },
     {
       "id": "lid",
+      "joint": {"control": "open", "type": "hinge", "axis": [1, 0, 0], "range": [0, -100], "latch": 0.03},
       "pos": [
         8,
         9,

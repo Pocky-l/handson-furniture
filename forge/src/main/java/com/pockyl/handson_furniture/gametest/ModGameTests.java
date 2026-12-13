@@ -50,6 +50,16 @@ public final class ModGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void aHandLeavesADrawerPartWayOut(GameTestHelper helper) {
+        FurnitureTests.aHandLeavesADrawerPartWayOut(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void aDoorAjarIsOpen(GameTestHelper helper) {
+        FurnitureTests.aDoorAjarIsOpen(helper);
+    }
+
+    @GameTest(template = "empty")
     public static void everyDoorHasItsSounds(GameTestHelper helper) {
         FurnitureTests.everyDoorHasItsSounds(helper);
     }

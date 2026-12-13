@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.4.0] - Unreleased
+- In VR, doors, drawers and lids follow your hand and stay where you let go: half open, a crack or all the way, also for everyone around.
+- In VR, things you let go of inside the furniture stay where your hand put them, and your hand takes them back.
+- Needs [Diegesis](https://www.curseforge.com/minecraft/mc-mods/diegesis) 1.0.0-beta.26.
+
 ## [1.3.1] - 2026-12-10
 - The players around see you at the furniture: your hand opens doors, drawers and lids, and your model bends down to the low shelves.
 - Needs [Diegesis](https://www.curseforge.com/minecraft/mc-mods/diegesis) 1.0.0-beta.23.

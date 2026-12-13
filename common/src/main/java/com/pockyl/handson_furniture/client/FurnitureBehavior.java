@@ -199,11 +199,16 @@ final class FurnitureBehavior implements StationBehavior {
     private static final float MIDDLE = 8.0F;
 
     /**
-     * Where one door or drawer is, 0 shut to 1 open (a touch past it at the stop), whether it is opening, and its current move:
-     * from where, seconds into it, how long it takes, and whether it started from rest.
+     * Where one door or drawer is, 0 shut to 1 open (a touch past it at the stop), where the station's state has it, whether it
+     * is opening, and its current move: from where, seconds into it, how long it takes, and whether it started from rest.
      */
     private static final class Swing {
+        /** Seconds a door or drawer a tracked hand moves elsewhere takes to cover half the way to where it was sent. */
+        private static final float GLIDE = 0.05F;
+
         private float open;
+        /** Where the state has it: 0 shut, 1 open, anywhere between where a tracked hand (VR) left it. */
+        private float target;
         private boolean opening;
         private float from;
         private float elapsed;
@@ -212,10 +217,36 @@ final class FurnitureBehavior implements StationBehavior {
         private boolean moving;
 
         /** Stands where the state has it, without moving there: found so (left open by someone, or while this player was away). */
-        void settle(boolean isOpen) {
-            opening = isOpen;
-            open = isOpen ? 1.0F : 0.0F;
+        void settle(float place) {
+            target = place;
+            opening = place > 0.0F;
+            open = place;
             moving = false;
+        }
+
+        /**
+         * Goes where the state has it now. Held by this player's tracked hand it is right there, as the hand has it; sent all the
+         * way open or shut (a click) it swings there as a hand sets it going; sent part way (another player's hand) it glides
+         * after the hand.
+         */
+        void aim(float place, boolean held, Motion motion) {
+            if (held) {
+                target = place;
+                open = place;
+                opening = place > 0.0F;
+                moving = false;
+                return;
+            }
+            if (place == target) {
+                return;
+            }
+            target = place;
+            if (place <= 0.0F || place >= 1.0F) {
+                start(place >= 1.0F, motion);
+            } else {
+                opening = true;
+                moving = false;
+            }
         }
 
         /** Starts the move towards open or shut from wherever it is; turning round midway takes the rest of the way only. */
@@ -231,6 +262,12 @@ final class FurnitureBehavior implements StationBehavior {
 
         void advance(float dt, Motion motion) {
             if (!moving) {
+                if (open != target) {
+                    open = target + (open - target) * (float) Math.pow(0.5, dt / GLIDE);
+                    if (Math.abs(open - target) < 1.0e-3F) {
+                        open = target;
+                    }
+                }
                 return;
             }
             elapsed += dt;
@@ -244,7 +281,7 @@ final class FurnitureBehavior implements StationBehavior {
 
         /** Its inside is seen: it is open, or on its way. */
         boolean showsInside() {
-            return open > 0.0F || moving;
+            return open > 0.0F || moving || target > 0.0F;
         }
 
         float eased() {
@@ -302,9 +339,9 @@ final class FurnitureBehavior implements StationBehavior {
         dress(view);
         powerWasOn = furniture.hasPower() && isOpen(view, Furniture.POWER);
         for (Map.Entry<String, Swing> entry : swings.entrySet()) {
-            boolean open = isOpen(view, entry.getKey());
-            entry.getValue().settle(open);
-            if (open) {
+            float place = place(view, entry.getKey());
+            entry.getValue().settle(place);
+            if (place > 0.0F) {
                 followed = entry.getKey();
             }
         }
@@ -316,9 +353,27 @@ final class FurnitureBehavior implements StationBehavior {
         toldNoPower = false;
     }
 
-    /** Whether a door is open (a drawer out), as the station's state keeps it for everyone. */
+    /** Whether a switch is on, as the station's state keeps it for everyone. */
     private static boolean isOpen(StationView view, String control) {
         return view.state().getControl(control) > 0.5F;
+    }
+
+    /**
+     * Where a door or drawer stands, 0 shut to 1 open, as the station's state keeps it for everyone: a click takes it all the
+     * way, a tracked hand (VR) leaves it anywhere between.
+     */
+    private static float place(StationView view, String control) {
+        return Mth.clamp(view.state().getControl(control), 0.0F, 1.0F);
+    }
+
+    /** Whether this player's tracked hand holds a door or drawer of {@code control} by its joint. */
+    private boolean heldByHand(StationView view, String control) {
+        for (Part part : parts) {
+            if (part.control().equals(control) && view.isHeldByHand(part.node())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** A click on a door or a drawer opens it, or shuts it. */
@@ -355,7 +410,7 @@ final class FurnitureBehavior implements StationBehavior {
             return true;
         }
         for (Map.Entry<String, Swing> entry : swings.entrySet()) {
-            if (entry.getValue().showsInside() || isOpen(view, entry.getKey())) {
+            if (entry.getValue().showsInside() || place(view, entry.getKey()) > 0.0F) {
                 return true;
             }
         }
@@ -399,13 +454,11 @@ final class FurnitureBehavior implements StationBehavior {
         boolean anyInside = false;
         for (Map.Entry<String, Swing> entry : swings.entrySet()) {
             Swing swing = entry.getValue();
-            boolean wanted = isOpen(view, entry.getKey());
-            if (wanted != swing.opening) {
-                swing.start(wanted, motion);
-                if (wanted) {
-                    followed = entry.getKey();
-                }
+            float wanted = place(view, entry.getKey());
+            if (wanted > 0.0F && swing.target <= 0.0F) {
+                followed = entry.getKey();
             }
+            swing.aim(wanted, heldByHand(view, entry.getKey()), motion);
             swing.advance(dt, motion);
             anyInside |= swing.showsInside();
         }
